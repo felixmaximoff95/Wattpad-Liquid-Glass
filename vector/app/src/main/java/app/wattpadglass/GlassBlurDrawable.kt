@@ -17,9 +17,10 @@ import android.view.View
  * Desfoque leve do conteúdo que fica atrás de um elemento.
  *
  * Grava o conteúdo da tela (root) num RenderNode, aplica um blur pequeno
- * e desenha o resultado dentro do formato da barra. Só funciona no Android 12 (API 31) ou superior.
+ * e desenha o resultado dentro do formato da barra. Só no Android 12 (API 31) ou superior.
  *
- * Custo: grava a tela inteira sempre que a barra é redesenhada. Por isso o blur leve.
+ * reveal (0 a 1): opacidade do blur. Serve para a revelação ao rolar, que ainda
+ * não está ligada à rolagem. Por enquanto fica em 1.
  */
 @TargetApi(Build.VERSION_CODES.S)
 class GlassBlurDrawable(
@@ -28,6 +29,8 @@ class GlassBlurDrawable(
     radiusPx: Float,
     private val radiiPx: FloatArray,
 ) : Drawable() {
+
+    var reveal: Float = 1f
 
     private val node = RenderNode("wglass-blur").apply {
         setRenderEffect(RenderEffect.createBlurEffect(radiusPx, radiusPx, Shader.TileMode.CLAMP))
@@ -67,6 +70,7 @@ class GlassBlurDrawable(
         clipPath.reset()
         clipPath.addRoundRect(localRect, radiiPx, Path.Direction.CW)
 
+        node.alpha = reveal.coerceIn(0f, 1f)
         canvas.save()
         canvas.translate(b.left.toFloat(), b.top.toFloat())
         canvas.clipPath(clipPath)
