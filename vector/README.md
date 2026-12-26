@@ -36,3 +36,14 @@ Para usar:
 3. Copie o texto do log e me mande.
 
 Com isso dá para confirmar os IDs reais sem precisar do APK.
+
+## Arquitetura (versão com base de vidro)
+
+- `GlassKind.kt`: tipos de superfície (CAPSULE, SHEET, BUTTON, EDGE_TOP, EDGE_BOTTOM).
+- `GlassRegistry.kt`: liga cada nome de recurso a um tipo. Para adicionar um alvo, use `GlassRegistry.register("nome", GlassKind.SHEET)`.
+- `GlassStyle.kt`: todos os valores de forma e cor, em um lugar só.
+- `GlassApplier.kt`: percorre a árvore de Views e aplica o estilo.
+
+Um patch novo pode só chamar `GlassRegistry.register(...)` para aparecer com o vidro, sem mexer no resto.
+
+Limite: o topo e a base usam fade translúcido, não desfoque real. O desfoque de verdade e as animações ficam para a próxima etapa.

@@ -5,28 +5,14 @@ import android.view.ViewGroup
 import de.robv.android.xposed.XposedBridge
 
 /**
- * Versão beta de diagnóstico.
+ * Percorre a árvore de Views de cada tela e aplica o vidro conforme o registro.
  *
- * 1. Com DUMP_TREE = true, escreve no log do Vector a árvore de Views de cada tela
- *    (classe + nome do recurso). Assim descobrimos os IDs reais no seu aparelho.
- * 2. Aplica o estilo em:
- *    - os IDs exatos da lista (pesquisa anterior, ainda não confirmados);
- *    - qualquer View com nome que pareça barra, painel, menu ou sheet,
- *      exceto nomes que sugiram texto da história.
+ * DUMP_TREE = true escreve no log do Vector a árvore de cada tela (prefixo WattpadGlass),
+ * para confirmar os IDs reais. Coloque como false quando estiver tudo certo.
  */
 object GlassApplier {
 
     const val DUMP_TREE = true
-
-    private val exactIdNames = listOf(
-        "reader_bottom_bar",
-        "reader_settings_bar",
-        "reader_header",
-        "tab_navigation_bar",
-        "toolbar_translucent",
-    )
-
-    private val keywords = listOf("bottom", "nav", "toolbar", "sheet", "bar", "menu", "panel", "dialog", "setting")
 
     // Nunca aplicar em nomes que pareçam texto da história.
     private val excluded = listOf("paragraph", "story", "text", "content", "body", "chapter")
@@ -34,10 +20,13 @@ object GlassApplier {
     fun apply(root: View) {
         val res = root.resources
         val pkg = root.context.packageName
-        val exactIds = exactIdNames
-            .map { res.getIdentifier(it, "id", pkg) }
-            .filter { it != 0 }
-            .toSet()
+
+        val exactIds: Map<Int, GlassKind> = GlassRegistry.entries()
+            .mapNotNull { (name, kind) ->
+                val id = res.getIdentifier(name, "id", pkg)
+                if (id != 0) id to kind else null
+            }
+            .toMap()
 
         if (DUMP_TREE) {
             XposedBridge.log("WattpadGlass: ==== tela ${root.context.javaClass.name} ====")
@@ -48,19 +37,17 @@ object GlassApplier {
             if (DUMP_TREE && (name != null || view.javaClass.name.contains("compose", ignoreCase = true))) {
                 XposedBridge.log("WattpadGlass: ${"  ".repeat(depth)}${view.javaClass.simpleName} #${name ?: "-"}")
             }
-            if (shouldStyle(view.id, name, exactIds)) {
-                GlassStyle.apply(view)
-            }
+            resolveKind(view.id, name, exactIds)?.let { GlassStyle.apply(view, it) }
         }
     }
 
-    private fun shouldStyle(id: Int, name: String?, exactIds: Set<Int>): Boolean {
-        if (id == View.NO_ID) return false
-        if (id in exactIds) return true
-        if (name == null) return false
-        val n = name.lowercase()
-        if (excluded.any { n.contains(it) }) return false
-        return keywords.any { n.contains(it) }
+    private fun resolveKind(id: Int, name: String?, exactIds: Map<Int, GlassKind>): GlassKind? {
+        if (id == View.NO_ID) return null
+        exactIds[id]?.let { return it }
+        if (name == null) return null
+        val lower = name.lowercase()
+        if (excluded.any { lower.contains(it) }) return null
+        return GlassRegistry.guess(lower)
     }
 
     private fun entryName(view: View): String? {
