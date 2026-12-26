@@ -8,32 +8,47 @@ import android.graphics.PixelFormat
 import android.graphics.RectF
 import android.graphics.RenderEffect
 import android.graphics.RenderNode
+import android.graphics.RuntimeShader
 import android.graphics.Shader
 import android.graphics.drawable.Drawable
 import android.os.Build
 import android.view.View
 
 /**
- * Desfoque leve do conteúdo que fica atrás de um elemento.
+ * Desfoque leve do conteúdo que fica atrás de um elemento, com refração e aberração opcionais.
  *
- * Grava o conteúdo da tela (root) num RenderNode, aplica um blur pequeno
- * e desenha o resultado dentro do formato da barra. Só no Android 12 (API 31) ou superior.
+ * Grava o conteúdo da tela (root) num RenderNode, aplica o desfoque, depois a lente
+ * (Android 13+), e desenha o resultado dentro do formato da barra. Só no Android 12 ou superior.
  *
- * reveal (0 a 1): opacidade do blur. Serve para a revelação ao rolar, que ainda
- * não está ligada à rolagem. Por enquanto fica em 1.
+ * reveal (0 a 1): opacidade do blur, para a revelação ao rolar. Por enquanto fica em 1.
  */
 @TargetApi(Build.VERSION_CODES.S)
 class GlassBlurDrawable(
     private val root: View,
     private val bar: View,
     radiusPx: Float,
+    private val refractionPx: Float,
+    private val chromaPx: Float,
     private val radiiPx: FloatArray,
 ) : Drawable() {
 
     var reveal: Float = 1f
 
+    private val lens: RuntimeShader? =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && (refractionPx > 0f || chromaPx > 0f)) {
+            GlassLensShader.create()
+        } else {
+            null
+        }
+
     private val node = RenderNode("wglass-blur").apply {
-        setRenderEffect(RenderEffect.createBlurEffect(radiusPx, radiusPx, Shader.TileMode.CLAMP))
+        val blur = RenderEffect.createBlurEffect(radiusPx, radiusPx, Shader.TileMode.CLAMP)
+        val effect = if (lens != null) {
+            RenderEffect.createChainEffect(RenderEffect.createRuntimeShaderEffect(lens, "content"), blur)
+        } else {
+            blur
+        }
+        setRenderEffect(effect)
     }
 
     private val localRect = RectF()
@@ -49,6 +64,12 @@ class GlassBlurDrawable(
         val w = b.width()
         val h = b.height()
         if (w <= 0 || h <= 0) return
+
+        lens?.apply {
+            setFloatUniform("size", w.toFloat(), h.toFloat())
+            setFloatUniform("refraction", refractionPx)
+            setFloatUniform("chroma", chromaPx)
+        }
 
         bar.getLocationInWindow(barLoc)
         root.getLocationInWindow(rootLoc)

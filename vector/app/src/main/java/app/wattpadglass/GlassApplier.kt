@@ -5,7 +5,8 @@ import android.view.ViewGroup
 import de.robv.android.xposed.XposedBridge
 
 /**
- * Percorre a árvore de Views de cada tela e aplica o vidro conforme o registro.
+ * Percorre a árvore de Views de cada tela e aplica o vidro conforme o registro
+ * e os valores globais salvos (GlassSettings).
  *
  * DUMP_TREE = true escreve no log do Vector a árvore de cada tela (prefixo WattpadGlass),
  * para confirmar os IDs reais. Coloque como false quando estiver tudo certo.
@@ -20,6 +21,7 @@ object GlassApplier {
     fun apply(root: View) {
         val res = root.resources
         val pkg = root.context.packageName
+        val config = GlassSettings.load(root.context)
 
         val exactIds: Map<Int, GlassKind> = GlassRegistry.entries()
             .mapNotNull { (name, kind) ->
@@ -37,7 +39,7 @@ object GlassApplier {
             if (DUMP_TREE && (name != null || view.javaClass.name.contains("compose", ignoreCase = true))) {
                 XposedBridge.log("WattpadGlass: ${"  ".repeat(depth)}${view.javaClass.simpleName} #${name ?: "-"}")
             }
-            resolveKind(view.id, name, exactIds)?.let { GlassStyle.apply(view, it, root) }
+            resolveKind(view.id, name, exactIds)?.let { GlassStyle.apply(view, it, root, config) }
         }
     }
 

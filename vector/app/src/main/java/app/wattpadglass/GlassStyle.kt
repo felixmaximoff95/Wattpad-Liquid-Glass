@@ -10,13 +10,12 @@ import android.view.View
 import kotlin.math.max
 
 /**
- * Aplica o vidro em um elemento conforme o GlassKind.
+ * Aplica o vidro em um elemento conforme o GlassKind e os valores globais (GlassConfig).
  *
  * Camadas, de baixo para cima:
- *   1. desfoque leve do conteúdo de trás (Android 12+)
+ *   1. desfoque leve + refração + aberração (Android 12+ e 13+ para a lente)
  *   2. película translúcida com borda fina
  *   3. borda de vidro com brilho especular (Android 13+)
- * Todos os valores de forma, cor e desfoque ficam aqui.
  */
 object GlassStyle {
 
@@ -26,10 +25,7 @@ object GlassStyle {
     private const val HAIRLINE_DP = 0.5f
     private const val RIM_DP = 0.9f
 
-    /** Raio do desfoque. Valor baixo, parecido com o desfoque leve do iOS. */
-    const val BLUR_DP = 8f
-
-    fun apply(view: View, kind: GlassKind, root: View) {
+    fun apply(view: View, kind: GlassKind, root: View, config: GlassConfig) {
         val density = view.resources.displayMetrics.density
         val dark = isDark(view)
         val radii = radiiPx(kind, density)
@@ -38,7 +34,14 @@ object GlassStyle {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             BlurRefresher.hookRoot(root)
             BlurRefresher.track(view)
-            layers += GlassBlurDrawable(root, view, BLUR_DP * density, radii)
+            layers += GlassBlurDrawable(
+                root = root,
+                bar = view,
+                radiusPx = config.blurDp * density,
+                refractionPx = config.refractionDp * density,
+                chromaPx = config.chromaDp * density,
+                radiiPx = radii,
+            )
         }
 
         layers += buildFill(kind, density, dark, radii)
