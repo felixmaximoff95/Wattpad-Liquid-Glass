@@ -2,65 +2,84 @@ package app.wattpadglass
 
 import android.content.res.Configuration
 import android.graphics.Color
+import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.LayerDrawable
+import android.os.Build
 import android.view.View
 import kotlin.math.max
 
 /**
  * Aplica o vidro em um elemento conforme o GlassKind.
  *
- * Todos os valores de forma e cor ficam aqui, em um lugar só,
- * para mudar o visual inteiro sem caçar código.
+ * Camadas: desfoque leve do conteúdo de trás (Android 12+) por baixo,
+ * e uma película translúcida com borda fina por cima.
+ * Todos os valores de forma, cor e desfoque ficam aqui.
  */
 object GlassStyle {
 
-    // Tokens em dp.
     private const val CAPSULE_RADIUS_DP = 28f
     private const val SHEET_RADIUS_DP = 38f
     private const val BUTTON_RADIUS_DP = 22f
     private const val HAIRLINE_DP = 0.5f
 
-    fun apply(view: View, kind: GlassKind) {
+    /** Raio do desfoque. Valor baixo, parecido com o desfoque leve do iOS. */
+    const val BLUR_DP = 8f
+
+    fun apply(view: View, kind: GlassKind, root: View) {
         val density = view.resources.displayMetrics.density
         val dark = isDark(view)
+        val radii = radiiPx(kind, density)
+        val fill = buildFill(kind, density, dark, radii)
 
-        when (kind) {
-            GlassKind.EDGE_TOP, GlassKind.EDGE_BOTTOM -> {
-                // Fade: cor translúcida na borda e transparente para dentro.
-                val base = if (dark) Color.argb(150, 28, 28, 30) else Color.argb(170, 255, 255, 255)
-                val orientation = if (kind == GlassKind.EDGE_TOP) {
-                    GradientDrawable.Orientation.TOP_BOTTOM
-                } else {
-                    GradientDrawable.Orientation.BOTTOM_TOP
-                }
-                view.background = GradientDrawable(orientation, intArrayOf(base, Color.TRANSPARENT))
-                view.clipToOutline = false
-            }
-            else -> {
-                val fillTop = if (dark) Color.argb(110, 58, 58, 62) else Color.argb(210, 255, 255, 255)
-                val fillBottom = if (dark) Color.argb(120, 28, 28, 30) else Color.argb(160, 255, 255, 255)
-                val edge = if (dark) Color.argb(60, 255, 255, 255) else Color.argb(60, 0, 0, 0)
-                val stroke = max(1, (HAIRLINE_DP * density).toInt())
+        view.background = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            BlurRefresher.hookRoot(root)
+            BlurRefresher.track(view)
+            val blur = GlassBlurDrawable(root, view, BLUR_DP * density, radii)
+            LayerDrawable(arrayOf<Drawable>(blur, fill))
+        } else {
+            fill
+        }
+        view.clipToOutline = !isEdge(kind)
+    }
 
-                view.background = GradientDrawable(
-                    GradientDrawable.Orientation.TOP_BOTTOM,
-                    intArrayOf(fillTop, fillBottom),
-                ).apply {
-                    setStroke(stroke, edge)
-                    when (kind) {
-                        GlassKind.CAPSULE -> cornerRadius = CAPSULE_RADIUS_DP * density
-                        GlassKind.BUTTON -> cornerRadius = BUTTON_RADIUS_DP * density
-                        GlassKind.SHEET -> {
-                            val r = SHEET_RADIUS_DP * density
-                            cornerRadii = floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f)
-                        }
-                        else -> Unit
-                    }
-                }
-                view.clipToOutline = true
+    private fun buildFill(kind: GlassKind, density: Float, dark: Boolean, radii: FloatArray): GradientDrawable {
+        if (isEdge(kind)) {
+            val base = if (dark) Color.argb(150, 28, 28, 30) else Color.argb(170, 255, 255, 255)
+            val orientation = if (kind == GlassKind.EDGE_TOP) {
+                GradientDrawable.Orientation.TOP_BOTTOM
+            } else {
+                GradientDrawable.Orientation.BOTTOM_TOP
             }
+            return GradientDrawable(orientation, intArrayOf(base, Color.TRANSPARENT))
+        }
+
+        val fillTop = if (dark) Color.argb(110, 58, 58, 62) else Color.argb(210, 255, 255, 255)
+        val fillBottom = if (dark) Color.argb(120, 28, 28, 30) else Color.argb(160, 255, 255, 255)
+        val edge = if (dark) Color.argb(60, 255, 255, 255) else Color.argb(60, 0, 0, 0)
+
+        return GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(fillTop, fillBottom)).apply {
+            setStroke(max(1, (HAIRLINE_DP * density).toInt()), edge)
+            cornerRadii = radii
         }
     }
+
+    private fun radiiPx(kind: GlassKind, density: Float): FloatArray {
+        val r = when (kind) {
+            GlassKind.CAPSULE -> CAPSULE_RADIUS_DP
+            GlassKind.BUTTON -> BUTTON_RADIUS_DP
+            GlassKind.SHEET -> SHEET_RADIUS_DP
+            else -> 0f
+        } * density
+        return if (kind == GlassKind.SHEET) {
+            floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f)
+        } else {
+            floatArrayOf(r, r, r, r, r, r, r, r)
+        }
+    }
+
+    private fun isEdge(kind: GlassKind): Boolean =
+        kind == GlassKind.EDGE_TOP || kind == GlassKind.EDGE_BOTTOM
 
     private fun isDark(view: View): Boolean {
         val mode = view.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK

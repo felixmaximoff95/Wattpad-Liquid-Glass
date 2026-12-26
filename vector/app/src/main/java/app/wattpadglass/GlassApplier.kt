@@ -37,7 +37,7 @@ object GlassApplier {
             if (DUMP_TREE && (name != null || view.javaClass.name.contains("compose", ignoreCase = true))) {
                 XposedBridge.log("WattpadGlass: ${"  ".repeat(depth)}${view.javaClass.simpleName} #${name ?: "-"}")
             }
-            resolveKind(view.id, name, exactIds)?.let { GlassStyle.apply(view, it) }
+            resolveKind(view.id, name, exactIds)?.let { GlassStyle.apply(view, it, root) }
         }
     }
 
