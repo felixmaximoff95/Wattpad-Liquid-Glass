@@ -40,3 +40,11 @@ object GlassSettings {
             .apply()
     }
 }
+
+/**
+ * Chaves de segurança. Com BLUR_ENABLED = false, o módulo não grava a tela para o desfoque
+ * (o caminho que mais trava) e mantém só o vidro de preenchimento e a borda.
+ */
+object GlassFlags {
+    const val BLUR_ENABLED = false
+}

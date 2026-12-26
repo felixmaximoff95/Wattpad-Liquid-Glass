@@ -31,7 +31,7 @@ object GlassStyle {
         val radii = radiiPx(kind, density)
         val layers = mutableListOf<Drawable>()
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        if (GlassFlags.BLUR_ENABLED && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             BlurRefresher.hookRoot(root)
             BlurRefresher.track(view)
             layers += GlassBlurDrawable(
