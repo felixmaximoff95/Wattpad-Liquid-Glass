@@ -25,3 +25,14 @@ Módulo LSPosed/Vector que aplica um visual de vidro translúcido nas barras e p
 ## Status
 
 Código escrito, mas ainda não compilado nem testado no aparelho. Os IDs de recurso precisam ser confirmados dentro do APK.
+
+## Modo diagnóstico (beta)
+
+Com `DUMP_TREE = true` em `GlassApplier.kt`, o módulo escreve no log do Vector a árvore de cada tela (prefixo `WattpadGlass`).
+
+Para usar:
+1. Abra o app Vector (ou LSPosed) → *Logs*.
+2. Filtre por `WattpadGlass`, abra algumas telas do Wattpad (leitor, informações, comentários, menus).
+3. Copie o texto do log e me mande.
+
+Com isso dá para confirmar os IDs reais sem precisar do APK.
