@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Wattpad Liquid Glass (Vector)</string>
+    <string name="xposed_description">Aplica um visual de vidro translúcido às barras e painéis do Wattpad 11.45.0. Não altera o texto das histórias.</string>
+</resources>
