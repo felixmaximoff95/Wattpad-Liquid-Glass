@@ -1,3 +1,9 @@
+## [1.1.0](https://github.com/felixmaximoff95/Wattpad-Liquid-Glass/compare/v1.0.0...v1.1.0) (2026-12-28)
+
+### ✨ New Features
+
+* log módulo carregado e pacotes recebidos no hook ([9796588](https://github.com/felixmaximoff95/Wattpad-Liquid-Glass/commit/9796588903579a26adf18335d1c2b49aa7e47181))
+
 ## 1.0.0 (2026-12-26)
 
 ### ✨ New Features
