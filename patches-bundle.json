@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-26T21:17:29",
-  "description": "## 1.0.0 (2026-12-26)\n\n### ✨ New Features\n\n* add diagnostic dump and broader targets to Vector beta ([3ecc8ab](https://github.com/felixmaximoff95/Wattpad-Liquid-Glass/commit/3ecc8abcbf3d1e7201c458fe33028810c4acc19d))\n* add Wattpad Liquid Glass Vector module skeleton ([f0d5084](https://github.com/felixmaximoff95/Wattpad-Liquid-Glass/commit/f0d508417974a85bb42f01b93f039e54740a2e0e))",
-  "download_url": "https://github.com/felixmaximoff95/Wattpad-Liquid-Glass/releases/download/v1.0.0/patches-1.0.0.mpp",
+  "created_at": "2026-12-28T19:57:56",
+  "description": "## [1.1.0](https://github.com/felixmaximoff95/Wattpad-Liquid-Glass/compare/v1.0.0...v1.1.0) (2026-12-28)\n\n### ✨ New Features\n\n* log módulo carregado e pacotes recebidos no hook ([9796588](https://github.com/felixmaximoff95/Wattpad-Liquid-Glass/commit/9796588903579a26adf18335d1c2b49aa7e47181))",
+  "download_url": "https://github.com/felixmaximoff95/Wattpad-Liquid-Glass/releases/download/v1.1.0/patches-1.1.0.mpp",
   "signature_download_url": "",
-  "version": "1.0.0"
+  "version": "1.1.0"
 }
