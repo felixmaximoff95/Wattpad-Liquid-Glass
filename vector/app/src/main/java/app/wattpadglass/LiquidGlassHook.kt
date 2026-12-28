@@ -10,7 +10,11 @@ import de.robv.android.xposed.callbacks.XC_LoadPackage
 class LiquidGlassHook : IXposedHookLoadPackage {
 
     override fun handleLoadPackage(lpparam: XC_LoadPackage.LoadPackageParam) {
+        // Registra todo pacote que o Vector entregar, antes do filtro,
+        // para saber se o módulo está sendo carregado em outros processos.
+        XposedBridge.log("WattpadGlass: pacote recebido: ${lpparam.packageName}")
         if (lpparam.packageName != TARGET_PACKAGE) return
+        XposedBridge.log("WattpadGlass: módulo carregado em ${lpparam.packageName}")
 
         // Toda vez que uma tela do Wattpad volta a aparecer, reaplicamos o estilo.
         XposedHelpers.findAndHookMethod(
